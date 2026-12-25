@@ -32,7 +32,7 @@ KAFKA_CONFIG="/etc/kafka"
 CLUSTER_ID_FILE="/etc/kafka/cluster.id"
 SERVER_PROPERTIES="$KAFKA_HOME/config/server.properties"
 
-DOWNLOAD_DIR="/home/john/kafka_download"
+DOWNLOAD_DIR="/home/john/Documents/kafka_download"
 
 echo "# --------------------------------------------------"
 echo "# Configuration"
