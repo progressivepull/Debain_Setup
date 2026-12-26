@@ -1,177 +1,366 @@
+
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Debian 12/13 amd64 developer workstation installer.
-# Usage: sudo bash install-dev-tools.sh
-# Optional archived Atom installation: sudo INSTALL_ATOM=1 bash install-dev-tools.sh
-# Notepad++ is installed through the community-maintained Snap package (Wine-based).
+# ==========================================================
+# Debian 12 / Debian 13 Developer Workstation Installer
+#
+# Applications:
+#   Google Chrome
+#   Git
+#   GitHub CLI
+#   Visual Studio Code
+#   Atom Editor 1.60.0 (archived)
+#   OpenJDK 21 JDK
+#   Apache Maven
+#
+# Usage:
+#   chmod +x install-dev-tools.sh
+#   sudo ./install-dev-tools.sh
+# ==========================================================
 
-RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'
-CYAN='\033[0;36m'; BOLD='\033[1m'; RESET='\033[0m'
-STEP=0; TOTAL=10
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+CYAN='\033[0;36m'
+RESET='\033[0m'
 
-say() { printf '%b\n' "$*"; }
+TOTAL=8
+STEP=0
+
+say() {
+    printf '%b\n' "$*"
+}
+
+ok() {
+    say "${GREEN}[OK]${RESET} $*"
+}
+
+warn() {
+    say "${YELLOW}[WARN]${RESET} $*"
+}
+
+fail() {
+    say "${RED}[ERROR]${RESET} $*" >&2
+}
+
 step() {
-  STEP=$((STEP+1))
-  local done=$(( (STEP-1)*30/TOTAL )) i
-  printf '\n%b[%02d/%02d] %s%b\n' "$CYAN$BOLD" "$STEP" "$TOTAL" "$1" "$RESET"
-  printf '['
-  for ((i=0;i<30;i++)); do if ((i<done)); then printf '#'; else printf '-'; fi; done
-  printf '] %d%%\n' "$(( (STEP-1)*100/TOTAL ))"
+    STEP=$((STEP + 1))
+    say ""
+    say "${CYAN}[$STEP/$TOTAL] $1${RESET}"
 }
-ok() { say "${GREEN}[OK]${RESET} $*"; }
-warn() { say "${YELLOW}[WARN]${RESET} $*"; }
-fail() { say "${RED}[ERROR]${RESET} $*" >&2; }
-trap 'rc=$?; fail "Stopped at line $LINENO (exit $rc)."; exit "$rc"' ERR
 
-[[ $EUID -eq 0 ]] || { fail 'Run with sudo.'; exit 1; }
+trap 'rc=$?; fail "Installation failed at line $LINENO (exit $rc)."; exit "$rc"' ERR
+
+# ----------------------------------------------------------
+# Root and OS verification
+# ----------------------------------------------------------
+
+if [[ $EUID -ne 0 ]]; then
+    fail "Run using sudo."
+    exit 1
+fi
+
 source /etc/os-release
-[[ ${ID:-} == debian && ( ${VERSION_ID:-} == 12 || ${VERSION_ID:-} == 13 ) ]] || {
-  fail 'Supported systems: Debian 12 and 13.'; exit 1;
-}
+
+if [[ "$ID" != "debian" ]] ||
+   [[ "$VERSION_ID" != "12" && "$VERSION_ID" != "13" ]]; then
+    fail "Only Debian 12 and Debian 13 are supported."
+    exit 1
+fi
+
 ARCH=$(dpkg --print-architecture)
-[[ $ARCH == amd64 ]] || { fail 'This script currently supports amd64 only.'; exit 1; }
-CODENAME=$VERSION_CODENAME
+
+if [[ "$ARCH" != "amd64" ]]; then
+    fail "This script supports amd64 only."
+    exit 1
+fi
+
+# Identify the actual desktop user.
+if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != "root" ]]; then
+    USER_NAME="$SUDO_USER"
+else
+    USER_NAME=$(logname 2>/dev/null || true)
+fi
+
+if [[ -z "$USER_NAME" || "$USER_NAME" == "root" ]] ||
+   ! id "$USER_NAME" >/dev/null 2>&1; then
+    fail "Could not identify the normal desktop user."
+    exit 1
+fi
+
+USER_HOME=$(getent passwd "$USER_NAME" | cut -d: -f6)
+
 KEYDIR=/etc/apt/keyrings
-USER_NAME=${SUDO_USER:-}
+
 export DEBIAN_FRONTEND=noninteractive
 
-say "${CYAN}${BOLD}========================================================"
-say '          DEBIAN DEVELOPER TOOLS INSTALLER'
-say "========================================================${RESET}"
-say "Debian $VERSION_ID ($CODENAME) / $ARCH"
-say 'Chrome | Podman | Docker | Compose | Git | GitHub CLI'
-say 'VS Code | Notepad++ | Atom (optional archived release)'
+say "=============================================="
+say " DEBIAN DEVELOPER WORKSTATION INSTALLER"
+say "=============================================="
+say "Debian: $VERSION_ID"
+say "Architecture: $ARCH"
+say "User: $USER_NAME"
+say "=============================================="
 
-step 'System packages and Git'
+# ----------------------------------------------------------
+# 1. Base dependencies and Git
+# ----------------------------------------------------------
+
+step "Installing base packages and Git"
+
 apt-get update
-apt-get install -y ca-certificates curl wget gnupg git uidmap slirp4netns fuse-overlayfs
+
+apt-get install -y \
+    ca-certificates \
+    curl \
+    wget \
+    gnupg \
+    git \
+    unzip \
+    tar \
+    fontconfig \
+    build-essential
+
 install -d -m 0755 "$KEYDIR"
-ok 'Base dependencies and Git installed'
 
-step 'Google Chrome repository and browser'
-curl -fsSL --retry 3 https://dl.google.com/linux/linux_signing_key.pub \
-  | gpg --batch --yes --dearmor -o "$KEYDIR/google-chrome.gpg"
+ok "Base packages and Git installed"
+
+# ----------------------------------------------------------
+# 2. Google Chrome
+# ----------------------------------------------------------
+
+step "Installing Google Chrome"
+
+curl -fsSL --retry 3 \
+    https://dl.google.com/linux/linux_signing_key.pub \
+    | gpg --batch --yes --dearmor \
+    -o "$KEYDIR/google-chrome.gpg"
+
 chmod 0644 "$KEYDIR/google-chrome.gpg"
-printf 'deb [arch=amd64 signed-by=%s/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main\n' "$KEYDIR" \
-  > /etc/apt/sources.list.d/google-chrome.list
+
+cat > /etc/apt/sources.list.d/google-chrome.list <<EOF
+deb [arch=amd64 signed-by=$KEYDIR/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main
+EOF
+
 apt-get update
+
 apt-get install -y google-chrome-stable
-ok 'Google Chrome installed'
 
-step 'Podman container engine'
-apt-get install -y podman
-ok 'Podman installed'
+ok "Google Chrome installed"
 
-step 'Docker official APT repository'
-# Avoid destructive replacement of existing distro Docker/runtime installations.
-conflicts=()
-for p in docker.io docker-compose docker-doc podman-docker containerd runc; do
-  if dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -qx 'install ok installed'; then
-    conflicts+=("$p")
-  fi
-done
-if ((${#conflicts[@]})); then
-  fail "Conflicting packages detected: ${conflicts[*]}"
-  fail 'Review/remove conflicts manually, then rerun; nothing was automatically removed.'
-  exit 1
-fi
-curl -fsSL --retry 3 https://download.docker.com/linux/debian/gpg -o "$KEYDIR/docker.asc"
-chmod 0644 "$KEYDIR/docker.asc"
-cat > /etc/apt/sources.list.d/docker.sources <<EOT
-Types: deb
-URIs: https://download.docker.com/linux/debian
-Suites: $CODENAME
-Components: stable
-Architectures: $ARCH
-Signed-By: $KEYDIR/docker.asc
-EOT
-apt-get update
-ok 'Docker repository configured'
+# ----------------------------------------------------------
+# 3. GitHub CLI
+# ----------------------------------------------------------
 
-step 'Docker Engine, Buildx and Compose v2'
-apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-systemctl enable --now docker
-ok 'Docker Engine and Compose installed'
+step "Installing GitHub CLI"
 
-step 'GitHub CLI'
-curl -fsSL --retry 3 https://cli.github.com/packages/githubcli-archive-keyring.gpg \
-  -o "$KEYDIR/githubcli-archive-keyring.gpg"
+curl -fsSL --retry 3 \
+    https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+    -o "$KEYDIR/githubcli-archive-keyring.gpg"
+
 chmod 0644 "$KEYDIR/githubcli-archive-keyring.gpg"
-printf 'deb [arch=%s signed-by=%s/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main\n' \
-  "$ARCH" "$KEYDIR" > /etc/apt/sources.list.d/github-cli.list
+
+cat > /etc/apt/sources.list.d/github-cli.list <<EOF
+deb [arch=amd64 signed-by=$KEYDIR/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main
+EOF
+
 apt-get update
+
 apt-get install -y gh
-ok 'GitHub CLI installed'
 
-step 'Microsoft Visual Studio Code'
-curl -fsSL --retry 3 https://packages.microsoft.com/keys/microsoft.asc \
-  | gpg --batch --yes --dearmor -o "$KEYDIR/microsoft.gpg"
+ok "GitHub CLI installed"
+
+# ----------------------------------------------------------
+# 4. Visual Studio Code
+# ----------------------------------------------------------
+
+step "Installing Microsoft Visual Studio Code"
+
+curl -fsSL --retry 3 \
+    https://packages.microsoft.com/keys/microsoft.asc \
+    | gpg --batch --yes --dearmor \
+    -o "$KEYDIR/microsoft.gpg"
+
 chmod 0644 "$KEYDIR/microsoft.gpg"
-printf 'deb [arch=amd64 signed-by=%s/microsoft.gpg] https://packages.microsoft.com/repos/code stable main\n' \
-  "$KEYDIR" > /etc/apt/sources.list.d/vscode.list
+
+cat > /etc/apt/sources.list.d/vscode.sources <<EOF
+Types: deb
+URIs: https://packages.microsoft.com/repos/code
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: $KEYDIR/microsoft.gpg
+EOF
+
 apt-get update
+
 apt-get install -y code
-ok 'VS Code installed'
 
-step 'Notepad++ (community Snap package, using Wine)'
-# This is a third-party Snap wrapper, not an official Notepad++ Linux release.
-apt-get install -y snapd
-systemctl enable --now snapd.socket
-if command -v snap >/dev/null 2>&1; then
-  if snap list notepad-plus-plus >/dev/null 2>&1; then
-    ok 'Notepad++ Snap already installed'
-  elif snap install notepad-plus-plus; then
-    ok 'Notepad++ Snap installed'
-  else
-    warn 'Notepad++ Snap installation failed; continue with other tools.'
-    warn 'Snapd may require a reboot before installing snaps.'
-  fi
+ok "Visual Studio Code installed"
+
+# ----------------------------------------------------------
+# 5. OpenJDK 21
+# ----------------------------------------------------------
+
+step "Installing OpenJDK 21 JDK"
+
+apt-get install -y openjdk-21-jdk
+
+JAVA_BIN=$(readlink -f "$(command -v javac)")
+JAVA_HOME_PATH=${JAVA_BIN%/bin/javac}
+
+if [[ ! -x "$JAVA_HOME_PATH/bin/java" ]]; then
+    fail "Could not determine Java installation directory."
+    exit 1
+fi
+
+cat > /etc/profile.d/java.sh <<EOF
+export JAVA_HOME="$JAVA_HOME_PATH"
+export PATH="\$JAVA_HOME/bin:\$PATH"
+EOF
+
+chmod 0644 /etc/profile.d/java.sh
+
+export JAVA_HOME="$JAVA_HOME_PATH"
+export PATH="$JAVA_HOME/bin:$PATH"
+
+ok "OpenJDK 21 installed"
+say "JAVA_HOME=$JAVA_HOME"
+
+# ----------------------------------------------------------
+# 6. Apache Maven
+# ----------------------------------------------------------
+
+step "Installing Apache Maven"
+
+apt-get install -y maven
+
+MAVEN_BIN=$(readlink -f "$(command -v mvn)")
+MAVEN_HOME_PATH=${MAVEN_BIN%/bin/mvn}
+
+cat > /etc/profile.d/maven.sh <<EOF
+export MAVEN_HOME="$MAVEN_HOME_PATH"
+export PATH="\$MAVEN_HOME/bin:\$PATH"
+EOF
+
+chmod 0644 /etc/profile.d/maven.sh
+
+export MAVEN_HOME="$MAVEN_HOME_PATH"
+export PATH="$MAVEN_HOME/bin:$PATH"
+
+ok "Apache Maven installed"
+say "MAVEN_HOME=$MAVEN_HOME"
+
+# ----------------------------------------------------------
+# 7. Atom Editor 1.60.0
+# ----------------------------------------------------------
+
+step "Installing archived Atom Editor 1.60.0"
+
+ATOM_URL="https://github.com/atom/atom/releases/download/v1.60.0/atom-amd64.deb"
+
+ATOM_DEB=$(mktemp --suffix=.deb)
+
+if curl -fL --retry 3 "$ATOM_URL" -o "$ATOM_DEB"; then
+    if apt-get install -y "$ATOM_DEB"; then
+        ok "Atom Editor installed"
+    else
+        warn "Atom installation failed. Continuing."
+    fi
 else
-  warn 'snap command unavailable; Notepad++ was not installed.'
+    warn "Atom download failed. Continuing."
 fi
 
-step 'Atom Editor (archived, opt-in only)'
-if [[ ${INSTALL_ATOM:-0} == 1 ]]; then
-  warn 'Atom is discontinued and unmaintained. Use only if you accept its security risks.'
-  atom_deb=$(mktemp --suffix=.deb)
-  trap 'rm -f "$atom_deb"' EXIT
-  curl -fL --retry 3 \
-    https://github.com/atom/atom/releases/download/v1.60.0/atom-amd64.deb \
-    -o "$atom_deb"
-  apt-get install -y "$atom_deb"
-  rm -f "$atom_deb"
-  trap - EXIT
-  ok 'Archived Atom 1.60.0 installed'
+rm -f "$ATOM_DEB"
+
+# Atom is discontinued and no longer receives security updates.
+
+# ----------------------------------------------------------
+# 8. Verification
+# ----------------------------------------------------------
+
+step "Verifying installations"
+
+say ""
+say "=============================================="
+say " INSTALLATION VERSIONS"
+say "=============================================="
+
+printf "%-22s %s\n" "Chrome:" \
+    "$(google-chrome --version)"
+
+printf "%-22s %s\n" "Git:" \
+    "$(git --version)"
+
+printf "%-22s %s\n" "GitHub CLI:" \
+    "$(gh --version | head -n 1)"
+
+printf "%-22s %s\n" "VS Code:" \
+    "$(code --version | head -n 1)"
+
+printf "%-22s %s\n" "Java:" \
+    "$(java -version 2>&1 | head -n 1)"
+
+printf "%-22s %s\n" "Java Compiler:" \
+    "$(javac -version 2>&1)"
+
+printf "%-22s %s\n" "Maven:" \
+    "$(mvn -version | head -n 1)"
+
+printf "%-22s %s\n" "JAVA_HOME:" "$JAVA_HOME"
+
+printf "%-22s %s\n" "MAVEN_HOME:" "$MAVEN_HOME"
+
+if command -v atom >/dev/null 2>&1; then
+    printf "%-22s %s\n" "Atom:" "Installed"
 else
-  warn 'Atom skipped (discontinued). To opt in, set INSTALL_ATOM=1.'
+    warn "Atom command not found."
 fi
 
-step 'Verification and summary'
-printf '\n%-19s %s\n' 'Google Chrome:' "$(google-chrome --version)"
-printf '%-19s %s\n' 'Podman:' "$(podman --version)"
-printf '%-19s %s\n' 'Docker:' "$(docker --version)"
-printf '%-19s %s\n' 'Docker Compose:' "$(docker compose version)"
-printf '%-19s %s\n' 'Git:' "$(git --version)"
-printf '%-19s %s\n' 'GitHub CLI:' "$(gh --version | head -n 1)"
-printf '%-19s %s\n' 'VS Code:' "$(code --version --no-sandbox --user-data-dir=/tmp/vscode-install-check | head -n 1)"
-if snap list notepad-plus-plus >/dev/null 2>&1; then
-  ok 'Notepad++ installed via Snap'
-else
-  warn 'Notepad++ not confirmed installed'
-fi
-if command -v atom >/dev/null 2>&1; then ok 'Atom command found'; fi
-systemctl is-active --quiet docker && ok 'Docker service active'
+# ----------------------------------------------------------
+# Git identity (configure later if not already configured)
+# ----------------------------------------------------------
 
-printf '\n['; printf '%30s' '' | tr ' ' '#'; printf '] 100%%\n'
-say "${GREEN}${BOLD}Installation workflow finished.${RESET}"
-say 'Next steps (run as your normal user):'
-say '  sudo docker run --rm hello-world'
-say '  podman run --rm docker.io/library/hello-world'
-say '  gh auth login'
-say '  code .'
-say '  /snap/bin/notepad-plus-plus  # if Snap installed'
-if [[ -n $USER_NAME && $USER_NAME != root ]]; then
-  warn "Docker group access was NOT granted to $USER_NAME (it is root-equivalent)."
-  say "Optional: sudo usermod -aG docker '$USER_NAME'  # then log out/in"
-fi
+say ""
+say "=============================================="
+say " NEXT STEPS"
+say "=============================================="
+
+say "1. Authenticate GitHub:"
+say "   gh auth login"
+
+say ""
+say "2. Configure Git identity if needed:"
+say "   git config --global user.name \"Your Name\""
+say "   git config --global user.email \"your@email.com\""
+
+say ""
+say "3. Check Java:"
+say "   java -version"
+say "   javac -version"
+
+say ""
+say "4. Check Maven:"
+say "   mvn -version"
+
+say ""
+say "5. Launch VS Code:"
+say "   code ."
+
+say ""
+say "6. Launch Atom:"
+say "   atom"
+
+say ""
+say "Environment variables were configured in:"
+say "   /etc/profile.d/java.sh"
+say "   /etc/profile.d/maven.sh"
+
+say ""
+say "${GREEN}=============================================="
+say " INSTALLATION WORKFLOW FINISHED"
+say "==============================================${RESET}"
+
+say "Log out and back in, or open a new login shell,"
+say "to load the environment variables."
