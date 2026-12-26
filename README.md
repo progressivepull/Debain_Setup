@@ -3,7 +3,7 @@
 # Freezing Screen
 
 It's a good idea to turn off Automatic Screen Blank because it freezes the window.
-<img src="README_media/media/image1.png" style="width:7.0in;height:3.0in" />
+<img src="README_media/media/image1.png" style="width:7.0in;height:5.0in" />
 
 # Routine Package & Point-Release Updates
 
