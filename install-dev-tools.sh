@@ -50,7 +50,7 @@ step() {
     say "${CYAN}[$STEP/$TOTAL] $1${RESET}"
 }
 
-trap 'rc=$?; fail "Installation failed at line $LINENO (exit $rc)."; exit "$rc"' ERR
+trap 'rc=$?; echo "[ERROR] Script failed at line ${LINENO}, exit code: ${rc}" >&2; exit "$rc"' ERR
 
 # ----------------------------------------------------------
 # Root and OS verification
