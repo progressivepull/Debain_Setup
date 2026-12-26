@@ -1,83 +1,38 @@
 # Debain_Setup
 
-# Start Podman Desktop
+
+# Routine Package & Point-Release Updates
+
+## 1. Refresh the package list so APT knows about the latest versions and security fixes:bash
 ```bash
-flatpak run io.podman_desktop.PodmanDesktop
-```
-# Important message while Installing Podman
-```
-Note that the directories 
-
-'/var/lib/flatpak/exports/share'
-'/home/john/.local/share/flatpak/exports/share'
-
-are not in the search path set by the XDG_DATA_DIRS environment variable, so
-applications installed by Flatpak may not appear on your desktop until the
-session is restarted.
+sudo apt update
 ```
 
-This is a Flatpak warning, not an error. It means Debian may not currently know where to look for desktop application shortcuts installed by Flatpak.
-
-## 1. What the directories mean
-Flatpak installs applications and creates desktop integration files in these locations:
-
-
-| Directory	                                        |  Purpose                                                          |
-|---------------------------------------------------|-------------------------------------------------------------------|
-| /var/lib/flatpak/exports/share	                  |Desktop shortcuts and icons for system-wide Flatpak apps           |
-/home/john/.local/share/flatpak/exports/share	      | Desktop shortcuts and icons for apps installed just for john      |
-
-These directories contain things like:
-- Application menu entries
-- Desktop launchers
-- Application icons
-- Other desktop integration files
-  
-## 2. What is XDG_DATA_DIRS?
-XDG_DATA_DIRS is a Linux environment variable that tells your desktop environment where to look for application data.
-
-Check it with:
+## 2. Preview available updates (optional):bash
 ```bash
-echo $XDG_DATA_DIRS
+apt list --upgradable
 ```
 
-You might see:
-```
-/usr/local/share:/usr/share
-```
-
-
-The problem is that Flatpak's export directories are missing from this list.
-
-Therefore, Debian might not find Podman Desktop in its application menu, even though it is installed.
-## 3. How to fix it
-
-**Recommended solution: Log out of Debian and log back in.
-
-This allows your desktop session to reload its environment variables and discover Flatpak applications.
-
-You do not need to reinstall Podman Desktop.
-## 4. Check whether Podman Desktop is installed
-Run:
+## 3. Install updated packages without removing existing software:bash
 ```bash
-flatpak list
+sudo apt upgrade
 ```
 
-You should see Podman Desktop listed.
-
-You can launch it directly using:
+## 4. Apply dependency or kernel transitions if apt upgrade holds any packages back (as noted by one commenter on Reddit (r/debian), Debian delivers kernel updates as standard packages through apt):bash
 ```bash
-flatpak run io.podman_desktop.PodmanDesktop
+sudo apt full-upgrade
 ```
 
-Important
-This warning is separate from your earlier crash:
-```
-Failed to connect to session bus
-Assertion failed: bus
-Aborted
+## 5. Remove unused dependencies and cached .deb files:bash
+```bash
+sudo apt autoremove && sudo apt clean
 ```
 
-Restarting your desktop session may help with both issues, but the D-Bus crash may require additional troubleshooting.
+## 6. Reboot if a new kernel or core library was installed, then confirm your current version (13.8 is the latest point release of trixie):bash
+```bash
+sudo reboot
+```
 
-
+```bash
+cat /etc/os-release
+```
