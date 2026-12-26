@@ -94,3 +94,23 @@ else
         exit 1
     fi
 fi
+
+# --------------------------------------------------
+# Cleanup and error reporting
+# --------------------------------------------------
+
+die() {
+    echo "ERROR: $*" >&2
+    exit 1
+}
+
+# --------------------------------------------------
+# Root check
+# --------------------------------------------------
+
+[[ "$EUID" -eq 0 ]] || die "Please run with sudo: sudo bash install-kafka.sh"
+
+echo "=========================================="
+echo " Apache Kafka $KAFKA_VERSION Debian Installation"
+echo " Installation: $KAFKA_HOME"
+echo "=========================================="
