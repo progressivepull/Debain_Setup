@@ -47,3 +47,5 @@ You can log in to your account to sync your browser across different virtual mac
 
 I always set a background picture so I can tell which virtual machine I'm using at a glance.
 <img src="README_media/media/image3.png" style="width:7.0in;height:5.0in" />
+
+
