@@ -176,3 +176,77 @@ apt-get install -y \
     containerd.io \
     docker-buildx-plugin \
     docker-compose-plugin
+# ----------------------------------------------------------
+# Enable Docker service
+# ----------------------------------------------------------
+
+step "Enable Docker service"
+
+ok "Enabling Docker service..."
+
+systemctl enable docker
+systemctl start docker
+
+# ----------------------------------------------------------
+# Add regular user to Docker group
+# ----------------------------------------------------------
+
+step "Add regular user to Docker group"
+
+TARGET_USER="${SUDO_USER:-}"
+
+if [[ -z "$TARGET_USER" || "$TARGET_USER" == "root" ]]; then
+    TARGET_USER="john"
+fi
+
+if id "$TARGET_USER" >/dev/null 2>&1; then
+    ok "Adding $TARGET_USER to docker group..."
+
+    getent group docker >/dev/null || groupadd docker
+
+    usermod -aG docker "$TARGET_USER"
+
+    warn "Log out and log back in for group membership to take effect."
+else
+    warn "User $TARGET_USER does not exist."
+    warn "You can run Docker commands using sudo."
+fi
+
+
+# ----------------------------------------------------------
+# Verify installation
+# ----------------------------------------------------------
+
+step "Verify installation"
+
+echo
+say "Docker installation completed."
+echo
+
+docker --version
+docker compose version
+docker buildx version
+
+echo
+say "Docker service status:"
+systemctl is-active docker
+
+echo
+say "Testing Docker Engine..."
+
+docker run hello-world
+
+echo
+echo "=========================================================="
+echo " Docker Engine and Docker Compose installed successfully"
+echo "=========================================================="
+echo
+echo "Compose commands:"
+echo "  docker compose up -d"
+echo "  docker compose down"
+echo "  docker compose ps"
+echo "  docker compose logs -f"
+echo
+echo "After logging back in, run:"
+echo "  docker ps"
+echo "=========================================================="
