@@ -19,6 +19,14 @@ set -Eeuo pipefail
 #   sudo ./install-dev-tools.sh
 # ==========================================================
 
+echo "======================================================="
+echo "           Install Development Tools                   "
+echo "======================================================="
+
+# ----------------------------------------------------------
+# Verification of Message Methods
+# ----------------------------------------------------------
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -50,14 +58,20 @@ step() {
     say "${CYAN}[$STEP/$TOTAL] $1${RESET}"
 }
 
-trap 'rc=$?; fail "Installation failed at line $LINENO (exit $rc)."; exit "$rc"' ERR
+step "Verification of Message Methods" 
+say "Verify say Method"
+ok "Verify Ok Method"
+warn "Verify warn Method"
+fail "Verify Ok Method"
 
 # ----------------------------------------------------------
 # Root and OS verification
 # ----------------------------------------------------------
 
+step "Root and OS verification"
+
 if [[ $EUID -ne 0 ]]; then
-    fail "Run using sudo."
+    fail "Run using sudo bash ./install-dev-tools.sh "
     exit 1
 fi
 
