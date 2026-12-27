@@ -112,7 +112,7 @@ esac
 # Install prerequisites
 # ----------------------------------------------------------
 
-say "Install prerequisites"
+step "Install prerequisites"
 
 ok "Updating APT package lists..."
 
@@ -124,3 +124,55 @@ apt-get install -y \
     ca-certificates \
     curl \
     gnupg
+
+# ----------------------------------------------------------
+# Add official Docker GPG key
+# ----------------------------------------------------------
+
+step "Add official Docker GPG key"
+
+ok "Installing Docker repository signing key..."
+
+install -m 0755 -d /etc/apt/keyrings
+
+curl -fsSL \
+    https://download.docker.com/linux/debian/gpg \
+    -o /etc/apt/keyrings/docker.asc
+
+chmod a+r /etc/apt/keyrings/docker.asc
+
+# ----------------------------------------------------------
+# Add official Docker repository
+# ----------------------------------------------------------
+
+step "Add official Docker repository"
+
+ok "Adding official Docker APT repository..."
+
+cat > /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/debian
+Suites: ${VERSION_CODENAME}
+Components: stable
+Architectures: ${ARCH}
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+# ----------------------------------------------------------
+# Install Docker Engine and Docker Compose
+# ----------------------------------------------------------
+
+step "Install Docker Engine and Docker Compose"
+
+ok "Updating APT package lists..."
+
+apt-get update
+
+ok "Installing Docker Engine and Docker Compose..."
+
+apt-get install -y \
+    docker-ce \
+    docker-ce-cli \
+    containerd.io \
+    docker-buildx-plugin \
+    docker-compose-plugin
