@@ -82,9 +82,7 @@ warn "Verify warn Method"
 fail "Verify Ok Method"
 log "Verify log Method"
 success "Verify success Method"
-warning "Verify warning( Method"
-error "Verify warning( Method"
-
+warning "Verify warning Method"
 
 # -----------------------------
 # Configuration
