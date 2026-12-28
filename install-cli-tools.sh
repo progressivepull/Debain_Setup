@@ -20,19 +20,6 @@ set -Eeuo pipefail
 #   ./install-development-tools.sh
 # ==========================================================
 
-# -----------------------------
-# Configuration
-# -----------------------------
-
-NODE_VERSION="24.x"
-ANACONDA_VERSION="2026.07-1"
-
-DOWNLOAD_DIR="$HOME/Downloads"
-ANACONDA_DIR="$HOME/anaconda3"
-
-ANACONDA_FILE="Anaconda3-${ANACONDA_VERSION}-Linux-x86_64.sh"
-ANACONDA_URL="https://repo.anaconda.com/archive/${ANACONDA_FILE}"
-
 # ----------------------------------------------------------
 # Verification of Message Methods
 # ----------------------------------------------------------
@@ -97,6 +84,22 @@ log "Verify log Method"
 success "Verify success Method"
 warning "Verify warning( Method"
 error "Verify warning( Method"
+
+
+# -----------------------------
+# Configuration
+# -----------------------------
+
+step "Configuration"
+
+NODE_VERSION="24.x"
+ANACONDA_VERSION="2026.07-1"
+
+DOWNLOAD_DIR="$HOME/Downloads"
+ANACONDA_DIR="$HOME/anaconda3"
+
+ANACONDA_FILE="Anaconda3-${ANACONDA_VERSION}-Linux-x86_64.sh"
+ANACONDA_URL="https://repo.anaconda.com/archive/${ANACONDA_FILE}"
 
 # -----------------------------
 # Check privileges
