@@ -168,6 +168,8 @@ step "Install system packages"
 
 log "Updating Debian packages..."
 
+log "If you're running Debian 13 (Trixie), software-properties-common was removed from the Debian package repositories."
+
 sudo apt-get update
 
 log "Installing Python and dependencies..."
