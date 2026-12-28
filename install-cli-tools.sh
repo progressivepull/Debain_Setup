@@ -33,7 +33,7 @@ NC='\033[0m'
 CYAN='\033[0;36m'
 RESET='\033[0m'
 
-TOTAL=8
+TOTAL=14
 STEP=0
 
 say() {
@@ -334,7 +334,7 @@ python3 -m pip --version
 
 echo
 echo "Angular CLI:"
-ng version --skip-confirmation
+ng --version
 
 echo
 echo "Anaconda:"
