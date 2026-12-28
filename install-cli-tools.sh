@@ -172,12 +172,13 @@ sudo apt-get update
 
 log "Installing Python and dependencies..."
 
+log "software-properties-common was removed from Debian 13 (Trixie), so sudo apt install software-properties-common will return an 'unable to locate package' error."
+
 sudo apt-get install -y \
     ca-certificates \
     curl \
     wget \
     gnupg \
-    software-properties-common \
     build-essential \
     python3 \
     python3-pip \
