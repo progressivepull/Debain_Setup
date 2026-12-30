@@ -11,10 +11,6 @@ set -Eeuo pipefail
 #   sudo ./install-docker-compose.sh
 # ==========================================================
 
-echo "=============================================="
-echo " Docker Engine + Docker Compose V2 Installer"
-echo "=============================================="
-
 # ----------------------------------------------------------
 # Verification of Message Methods
 # ----------------------------------------------------------
@@ -54,6 +50,10 @@ step() {
 # Verify installation
 # ----------------------------------------------------------
 
+echo "=============================================="
+echo " Docker Engine + Docker Compose V2"
+echo "=============================================="
+
 step "Verify installation"
 
 docker --version
@@ -79,4 +79,5 @@ echo "  docker compose logs -f"
 echo
 echo "After logging back in, run:"
 echo "  docker ps"
-echo "=========================================================="
+echo
+echo

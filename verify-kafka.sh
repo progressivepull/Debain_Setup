@@ -17,10 +17,6 @@ DOWNLOAD_DIR="/home/john/downloads/tmp"
 ARCHIVE="kafka_${SCALA_VERSION}-${KAFKA_VERSION}.tgz"
 DOWNLOAD_URL="https://downloads.apache.org/kafka/${KAFKA_VERSION}/${ARCHIVE}"
 
-echo "========================================"
-echo " Apache Kafka Installer"
-echo "========================================"
-
 # ----------------------------------------------------------
 # Verification of Message Methods
 # ----------------------------------------------------------
@@ -63,11 +59,11 @@ step() {
 
 step "Check service"
 
-systemctl status kafka --no-pager || true
+echo "========================================"
+echo " Apache Kafka"
+echo "========================================"
 
-echo "========================================"
-echo " Kafka Installation Complete"
-echo "========================================"
+systemctl status kafka --no-pager || true
 
 echo "Kafka directory: $KAFKA_DIR"
 echo "Kafka service:   kafka.service"

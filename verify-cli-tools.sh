@@ -83,7 +83,7 @@ step "Verify installations"
 
 echo
 echo "=========================================================="
-echo " INSTALLATION COMMAND LINE TOOLS"
+echo " COMMAND LINE TOOLS"
 echo "=========================================================="
 
 echo
