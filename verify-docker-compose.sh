@@ -49,3 +49,34 @@ step() {
     say ""
     say "${CYAN}[$STEP/$TOTAL] $1${RESET}"
 }
+
+# ----------------------------------------------------------
+# Verify installation
+# ----------------------------------------------------------
+
+step "Verify installation"
+
+docker --version
+docker compose version
+docker buildx version
+
+echo
+say "Docker service status:"
+systemctl is-active docker
+
+echo
+say "Testing Docker Engine..."
+
+docker run hello-world
+
+echo
+echo
+echo "Compose commands:"
+echo "  docker compose up -d"
+echo "  docker compose down"
+echo "  docker compose ps"
+echo "  docker compose logs -f"
+echo
+echo "After logging back in, run:"
+echo "  docker ps"
+echo "=========================================================="
