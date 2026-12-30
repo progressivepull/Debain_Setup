@@ -41,6 +41,25 @@ sudo reboot
 cat /etc/os-release
 ```
 
+# Backup .bashrc
+
+To make a backup of /home/john/.bashrc on Debian, run:
+```bash
+cp /home/john/.bashrc /home/john/.bashrc.bak
+```
+Verify the backup
+```bash
+ls -l /home/john/.bashrc*
+```
+Restore the backup if needed
+```bash
+cp /home/john/.bashrc.bak /home/john/.bashrc
+```
+
+You should see:
+- .bashrc — original configuration
+- .bashrc.bak — backup copy
+
 # Fire Fox
 You can log in to your account to sync your browser across different virtual machines.
 <img src="README_media/media/image2.png" style="width:7.0in;height:5.0in" />
