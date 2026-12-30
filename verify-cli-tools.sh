@@ -83,7 +83,7 @@ step "Verify installations"
 
 echo
 echo "=========================================================="
-echo " INSTALLATION SUMMARY"
+echo " INSTALLATION COMMAND LINE TOOLS"
 echo "=========================================================="
 
 echo
@@ -102,13 +102,6 @@ echo
 echo "pip:"
 python3 -m pip --version
 
-echo
-echo "Angular CLI:"
-ng --version
-
-echo
-echo "Anaconda:"
-"$ANACONDA_DIR/bin/conda" --version
 
 echo
 echo "=========================================================="
